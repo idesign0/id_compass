@@ -14,6 +14,15 @@ find_package(sensor_msgs REQUIRED)
 
 set(CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};/usr/share/cmake/geographiclib")
 find_package(GeographicLib REQUIRED)
+# GeographicLib exports GeographicLib::GeographicLib from 1.50 on. The bare name only resolves
+# while the library sits in a default linker directory and its headers in a default include
+# directory, which a keg-only Homebrew install is not -- the build then fails at
+# '#include <GeographicLib/MagneticModel.hpp>' rather than at the link.
+if(TARGET GeographicLib::GeographicLib)
+  set(GEOGRAPHICLIB_TARGET GeographicLib::GeographicLib)
+else()
+  set(GEOGRAPHICLIB_TARGET GeographicLib)
+endif()
 
 ament_export_dependencies(
   cras_cpp_common
@@ -38,7 +47,7 @@ add_library(${PROJECT_NAME} SHARED
 target_link_libraries(${PROJECT_NAME}
   PUBLIC ${geometry_msgs_TARGETS} ${sensor_msgs_TARGETS}
   PUBLIC cras_cpp_common::cras_expected rclcpp::rclcpp ${PROJECT_NAME}_defaults
-  PRIVATE ament_index_cpp::ament_index_cpp angles::angles cras_cpp_common::cras_cpp_common GeographicLib)
+  PRIVATE ament_index_cpp::ament_index_cpp angles::angles cras_cpp_common::cras_cpp_common ${GEOGRAPHICLIB_TARGET})
 
 install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME}/)
 install(DIRECTORY share/data DESTINATION share/${PROJECT_NAME})

@@ -10,6 +10,7 @@ find_package(compass_interfaces REQUIRED)
 find_package(cras_cpp_common REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(magnetic_model REQUIRED)
+find_package(GeographicLib REQUIRED)  # compass_converter.cpp includes GeographicLib/Constants.hpp
 find_package(message_filters REQUIRED)
 find_package(pluginlib REQUIRED)
 find_package(rclcpp REQUIRED)
@@ -63,6 +64,16 @@ endif()
 # Kilted: USES_NODE_INTERFACES=1 BASE_IS_TEMPLATE=1
 # Newer: USES_NODE_INTERFACES=1 BASE_IS_TEMPLATE=0
 add_library(_message_filters INTERFACE)
+# GeographicLib exports GeographicLib::GeographicLib from 1.50 on. The bare name only resolves
+# while the library sits in a default linker directory and its headers in a default include
+# directory, which a keg-only Homebrew install is not -- the build then fails at
+# '#include <GeographicLib/MagneticModel.hpp>' rather than at the link.
+if(TARGET GeographicLib::GeographicLib)
+  set(GEOGRAPHICLIB_TARGET GeographicLib::GeographicLib)
+else()
+  set(GEOGRAPHICLIB_TARGET GeographicLib)
+endif()
+
 target_link_libraries(_message_filters INTERFACE message_filters::message_filters)
 if(HAS_NODE_INTERFACES)
   target_compile_definitions(_message_filters INTERFACE MESSAGE_FILTERS_VERSION_SUBSCRIBER_USES_NODE_INTERFACES=1)
@@ -105,7 +116,7 @@ target_link_libraries(compass_converter
   PUBLIC compass_topic_names _message_filters ${PROJECT_NAME}_defaults
   PUBLIC ${compass_interfaces_TARGETS} ${geometry_msgs_TARGETS} ${sensor_msgs_TARGETS} ${std_msgs_TARGETS}
   PUBLIC cras_cpp_common::cras_expected rclcpp::rclcpp
-  PRIVATE angles::angles cras_cpp_common::cras_cpp_common GeographicLib magnetic_model::magnetic_model
+  PRIVATE angles::angles cras_cpp_common::cras_cpp_common ${GEOGRAPHICLIB_TARGET} magnetic_model::magnetic_model
   PRIVATE tf2::tf2 tf2_geometry_msgs::tf2_geometry_msgs)
 
 add_library(compass_message_filter SHARED src/message_filter.cpp)
